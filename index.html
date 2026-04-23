@@ -1,0 +1,583 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prosea ROI Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .input-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #4b5563; /* gray-600 */
+            margin-bottom: 0.25rem;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db; /* gray-300 */
+            border-radius: 0.375rem;
+            background-color: #f9fafb; /* gray-50 */
+            transition: border-color 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6; /* blue-500 */
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+        .display-field {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #e5e7eb; /* gray-200 */
+            border-radius: 0.375rem;
+            background-color: #f3f4f6; /* gray-200 */
+            color: #1f2937; /* gray-800 */
+            font-weight: 500;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+        }
+        .scenario-btn {
+            flex: 1;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            background-color: #fff;
+            color: #374151;
+            font-weight: 500;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .scenario-btn.active {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+            color: #fff;
+            z-index: 10;
+            transform: scale(1.05);
+        }
+        .scenario-btn:first-child { border-radius: 0.375rem 0 0 0.375rem; }
+        .scenario-btn:last-child { border-radius: 0 0.375rem 0.375rem 0; }
+        .calc-table td { padding: 0.5rem 0.75rem; }
+        .calc-table tr:not(:last-child) { border-bottom: 1px solid #e5e7eb; }
+        .quote-box {
+            background-color: #eff6ff; /* blue-50 */
+            border-left: 3px solid #60a5fa; /* blue-400 */
+            padding: 0.5rem 0.75rem;
+            margin-top: 0.5rem;
+            font-style: italic;
+            color: #374151; /* gray-700 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+      <header class="mb-8 flex justify-between items-center">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">Prosea ROI Calculator</h1>
+        <p class="text-gray-600 mt-1">Interactively calculate the Return on Investment based on different farm performance scenarios.</p>
+    </div>
+    <div class="flex items-center gap-x-6">
+        <img src="Logo%20Agripro.jpg" alt="Logo Agripro" class="h-14">
+        <img src="Celtic_Logo.png" class="h-14">
+    </div>
+</header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Left Column: Inputs -->
+            <div class="lg:col-span-1">
+                <div class="card">
+                    <h2 class="text-xl font-semibold text-gray-700 border-b pb-3 mb-4">Assumption Inputs</h2>
+                    
+                    <div class="mb-6">
+                        <label class="input-label">Select Performance Scenario</label>
+                        <div id="scenario-selector" class="flex shadow-sm rounded-md">
+                            <button id="btn-conservative" class="scenario-btn">Conservative</button>
+                            <button id="btn-realistic" class="scenario-btn active">Realistic</button>
+                            <button id="btn-optimistic" class="scenario-btn">Optimistic</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-semibold text-gray-600 mb-2">Performance & Production Metrics</h3>
+                            <div class="input-group">
+                                <label for="psy" class="input-label">Weaned Piglets / Sow / Year (PSY)</label>
+                                <input type="number" id="psy" class="input-field" value="24">
+                            </div>
+                            <div class="input-group">
+                                <label for="littersPerSowYear" class="input-label">Litters / Sow / Year</label>
+                                <input type="number" id="littersPerSowYear" class="input-field" value="2.2" step="0.1">
+                            </div>
+                             <div class="input-group">
+                                <label class="input-label">Prosea Usage / Sow / Year (kg)</label>
+                                <div id="proseaUsage" class="display-field">4.0</div>
+                            </div>
+                            <div class="p-2 bg-gray-100 rounded-md text-center text-sm">
+                                <span class="font-medium text-gray-700">Calculated Weaned / Litter:</span>
+                                <span id="weaned-per-litter-display" class="font-bold text-blue-600">10.9</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="font-semibold text-gray-600 mb-2">Additive Effect Sliders</h3>
+                             <div class="input-group">
+                                <label for="extraBornLive" class="input-label">Extra Born Live / Litter: <span id="extraBornLiveValue" class="font-bold text-blue-600">0.50</span></label>
+                                <input type="range" id="extraBornLive" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0.1" max="0.75" step="0.05" value="0.50">
+                                <div class="quote-box text-xs">
+                                    <p>"0.5 Extra piglet born alive"</p>
+                                    <cite class="block text-right not-italic text-gray-500">- Meta-analysis of 8 studies</cite>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="extraSurvival" class="input-label">Additional Survival / Litter: <span id="extraSurvivalValue" class="font-bold text-blue-600">0.15</span></label>
+                                <input type="range" id="extraSurvival" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0.05" max="0.5" step="0.05" value="0.15">
+                                 <div class="quote-box text-xs">
+                                    <p>"8 studies over 6 years show an average of 0.65 piglets extra weaned."</p>
+                                    <cite class="block text-right not-italic text-gray-500">- Meta-analysis of 8 studies</cite>
+                                </div>
+                            </div>
+                             <div class="input-group">
+                                <label class="input-label">Total Extra Weaned / Litter</label>
+                                <div id="totalExtraWeanedDisplay" class="display-field bg-blue-100 border-blue-300">0.65</div>
+                            </div>
+                            <div class="input-group">
+                                <label for="extraWeaningWeight" class="input-label">Extra Weaning Weight / Piglet (kg): <span id="extraWeightValue" class="font-bold text-blue-600">0.30</span></label>
+                                <input type="range" id="extraWeaningWeight" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0.05" max="0.5" step="0.05" value="0.3">
+                                <div class="quote-box text-xs">
+                                    <p>"0.3 kg extra body weight per piglet at weaning"</p>
+                                    <cite class="block text-right not-italic text-gray-500">- Dankook University Trial, S. Korea</cite>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="font-semibold text-gray-600 mb-2">Market Prices & Costs (VND)</h3>
+                            <div class="input-group">
+                                <label for="priceWeanedPiglet" class="input-label">Price of Weaned Piglet</label>
+                                <input type="number" id="priceWeanedPiglet" class="input-field" value="2700000">
+                            </div>
+                            <div class="input-group">
+                                <label for="priceAdultPig" class="input-label">Price of Adult Pig / kg</label>
+                                <input type="number" id="priceAdultPig" class="input-field" value="75000">
+                            </div>
+                            <div class="input-group">
+    				 <label for="priceProsea" class="input-label">Price of Prosea / kg</label>
+   				 <input type="number" id="priceProsea" class="input-field" value="52500" min="50000" max="55000" step="500">
+				</div>
+                            <div class="input-group">
+                                <label for="priceLimestone" class="input-label">Price of Limestone / kg</label>
+                                <input type="number" id="priceLimestone" class="input-field" value="800">
+                            </div>
+                             <div class="p-2 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 text-xs">
+                                <p><strong>Cost Logic:</strong> Prosea usage is set by the scenario and replaces Limestone. The net cost is used for ROI calculation.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Dashboard -->
+            <div class="lg:col-span-2">
+                <div class="card mb-8">
+                    <h2 class="text-xl font-semibold text-gray-700 border-b pb-3 mb-6">Results Dashboard</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex flex-col items-center justify-center bg-gray-50 p-6 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-600 mb-4">Return on Investment (ROI)</h3>
+                            <div class="relative w-48 h-48">
+                                <svg class="w-full h-full" viewBox="0 0 36 36">
+                                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#e5e7eb" stroke-width="3" />
+                                    <path id="roi-circle-path" class="roi-circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="100, 100" stroke-dashoffset="100" stroke-linecap="round" />
+                                </svg>
+                                <div id="roi-text" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"></div>
+                            </div>
+                             <p class="text-sm text-gray-500 mt-3 text-center">Benefit / Cost Ratio</p>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-green-50 border-l-4 border-green-400 rounded">
+                                <h4 class="font-semibold text-green-800">Total Benefit (Income)</h4>
+                                <p id="total-benefit" class="text-2xl font-bold text-green-600"></p>
+                                <p class="text-sm text-green-700">per sow / year</p>
+                            </div>
+                            <div class="p-4 bg-red-50 border-l-4 border-red-400 rounded">
+                                <h4 class="font-semibold text-red-800">Total Cost (Investment)</h4>
+                                <p id="total-cost" class="text-2xl font-bold text-red-600"></p>
+                                <p class="text-sm text-red-700">per sow / year</p>
+                            </div>
+                             <div class="p-4 bg-blue-50 border-l-4 border-blue-400 rounded">
+                                <h4 class="font-semibold text-blue-800">Net Profit</h4>
+                                <p id="net-profit" class="text-2xl font-bold text-blue-600"></p>
+                                <p class="text-sm text-blue-700">per sow / year</p>
+                            </div>
+                        </div>
+                    </div>
+                     <div class="mt-8">
+                        <h3 class="text-lg font-semibold text-gray-600 mb-4">Annual Production Gains</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                            <div class="p-4 bg-gray-50 rounded-lg">
+                                <p class="text-sm text-gray-500">Extra Live Born / Year</p>
+                                <p id="total-extra-born" class="text-2xl font-bold text-gray-800">0.0</p>
+                            </div>
+                            <div class="p-4 bg-gray-50 rounded-lg">
+                                <p class="text-sm text-gray-500">Extra Weaned / Year</p>
+                                <p id="total-extra-weaned" class="text-2xl font-bold text-gray-800">0.0</p>
+                            </div>
+                            <div class="p-4 bg-gray-50 rounded-lg">
+                                <p class="text-sm text-gray-500">Extra Weaning Weight / Year</p>
+                                <p id="total-extra-weight" class="text-2xl font-bold text-gray-800">0.0 kg</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-600 mb-4 text-center">Investment vs. Income</h3>
+                            <canvas id="profitChart"></canvas>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-600 mb-4 text-center">Income Source Distribution</h3>
+                            <canvas id="incomeDistributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mb-8">
+                    <h2 class="text-xl font-semibold text-gray-700 border-b pb-3 mb-4">ROI Calculation Breakdown</h2>
+                    <table class="w-full text-sm calc-table">
+                        <tbody>
+                            <tr>
+                                <td class="text-gray-600">Benefit from Extra Piglets</td>
+                                <td id="calc-benefit-piglets" class="text-right font-medium text-green-600"></td>
+                            </tr>
+                            <tr>
+                                <td class="text-gray-600">Benefit from Extra Weight Gain</td>
+                                <td id="calc-benefit-weight" class="text-right font-medium text-green-600"></td>
+                            </tr>
+                            <tr class="font-bold bg-green-50">
+                                <td class="text-gray-800">A. Total Benefit</td>
+                                <td id="calc-total-benefit" class="text-right text-green-700"></td>
+                            </tr>
+                            <tr>
+                                <td class="text-gray-600">Cost of Prosea</td>
+                                <td id="calc-cost-prosea" class="text-right font-medium text-red-600"></td>
+                            </tr>
+                            <tr>
+                                <td class="text-gray-600">Savings from Limestone Replacement</td>
+                                <td id="calc-cost-limestone" class="text-right font-medium text-red-600"></td>
+                            </tr>
+                            <tr class="font-bold bg-red-50">
+                                <td class="text-gray-800">B. Total Net Cost</td>
+                                <td id="calc-total-cost" class="text-right text-red-700"></td>
+                            </tr>
+                            <tr class="font-bold text-lg bg-gray-100">
+                                <td class="text-gray-800">ROI (A &div; B)</td>
+                                <td id="calc-roi" class="text-right text-blue-700"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                 <div class="card">
+                    <h2 class="text-xl font-semibold text-gray-700 border-b pb-3 mb-4">Product Research & Technical Information</h2>
+                    <div class="space-y-4 text-gray-600">
+                        <p><strong>Prosea</strong> is a unique seaweed formulation with anti-inflammatory bio-actives and marine minerals. Its components work synergistically to improve sow health and productivity through a triple mode of action:</p>
+                        
+                        <div>
+                            <h3 class="font-semibold text-gray-700 mb-1">1. Reduce Systemic Inflammation</h3>
+                            <ul class="list-disc list-inside space-y-1 pl-2">
+                                <li>Optimizes immune function and strengthens the gut barrier to reduce "leaky gut".</li>
+                                <li>Lowers cortisol (stress hormone) levels, leading to calmer sows.</li>
+                                <li>Primes the piglet's immune system via improved colostrum quality.</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 class="font-semibold text-gray-700 mb-1">2. Enhance Glucose Metabolism</h3>
+                             <ul class="list-disc list-inside space-y-1 pl-2">
+                                <li>Improves glucose (energy) distribution throughout the sow's body.</li>
+                                <li>Enhances glucose uptake in the placenta and umbilical cord, providing more energy to the piglets for better vitality at birth.</li>
+                            </ul>
+                        </div>
+                         <div>
+                            <h3 class="font-semibold text-gray-700 mb-1">3. Increase Tissue Functioning</h3>
+                             <ul class="list-disc list-inside space-y-1 pl-2">
+                                <li>Improves muscle function, which can lead to shorter farrowing times.</li>
+                                <li>Better muscle integrity and reduced insulin resistance may help reduce the incidence of Pelvic Organ Prolapses (POP).</li>
+                            </ul>
+                        </div>
+                        <div class="pt-2 border-t">
+                             <a href="https://www.ejast.org/archive/view_article?pid=jast-65-6-1308" target="_blank" class="text-blue-600 hover:underline text-sm font-medium">For more detailed data, view the full research article here &rarr;</a>
+                        </div>
+                        <p class="text-xs text-gray-500 pt-2 border-t">Note: The magnitude of these effects can vary based on farm management, genetics, and baseline herd health. The scenarios in this calculator are designed to model that variability.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let profitChart, incomeDistributionChart;
+        const vndFormatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+        Chart.register(ChartDataLabels);
+
+        const inputs = {
+            psy: document.getElementById('psy'),
+            littersPerSowYear: document.getElementById('littersPerSowYear'),
+            extraBornLive: document.getElementById('extraBornLive'),
+            extraSurvival: document.getElementById('extraSurvival'),
+            extraWeaningWeight: document.getElementById('extraWeaningWeight'),
+            priceWeanedPiglet: document.getElementById('priceWeanedPiglet'),
+            priceAdultPig: document.getElementById('priceAdultPig'),
+            priceLimestone: document.getElementById('priceLimestone'),
+        };
+        
+        const displays = {
+            extraBornLiveValue: document.getElementById('extraBornLiveValue'),
+            extraSurvivalValue: document.getElementById('extraSurvivalValue'),
+            totalExtraWeanedDisplay: document.getElementById('totalExtraWeanedDisplay'),
+            extraWeightValue: document.getElementById('extraWeightValue'),
+            weanedPerLitter: document.getElementById('weaned-per-litter-display'),
+            proseaUsage: document.getElementById('proseaUsage'),
+            priceProsea: document.getElementById('priceProsea'),
+            roiText: document.getElementById('roi-text'),
+            roiCirclePath: document.getElementById('roi-circle-path'),
+            totalBenefit: document.getElementById('total-benefit'),
+            totalCost: document.getElementById('total-cost'),
+            netProfit: document.getElementById('net-profit'),
+            totalExtraBorn: document.getElementById('total-extra-born'),
+            totalExtraWeaned: document.getElementById('total-extra-weaned'),
+            totalExtraWeight: document.getElementById('total-extra-weight'),
+            calcBenefitPiglets: document.getElementById('calc-benefit-piglets'),
+            calcBenefitWeight: document.getElementById('calc-benefit-weight'),
+            calcTotalBenefit: document.getElementById('calc-total-benefit'),
+            calcCostProsea: document.getElementById('calc-cost-prosea'),
+            calcCostLimestone: document.getElementById('calc-cost-limestone'),
+            calcTotalCost: document.getElementById('calc-total-cost'),
+            calcRoi: document.getElementById('calc-roi'),
+        };
+
+        const scenarios = {
+            conservative: { psy: 20, littersPerSowYear: 2.1, extraBornLive: 0.5, extraSurvival: 0.15, extraWeaningWeight: 0.1, priceWeanedPiglet: 2500000, proseaUsage: 4.0 },
+            realistic: { psy: 24, littersPerSowYear: 2.2, extraBornLive: 0.5, extraSurvival: 0.15, extraWeaningWeight: 0.2, priceWeanedPiglet: 2500000, proseaUsage: 4.0 },
+            optimistic: { psy: 30.8, littersPerSowYear: 2.2, extraBornLive: 0.50, extraSurvival: 0.15, extraWeaningWeight: 0.3, priceWeanedPiglet: 2700000, proseaUsage: 4.0 },
+        };
+
+        function applyScenario(scenarioName) {
+            const scenario = scenarios[scenarioName];
+            
+            displays.proseaUsage.textContent = scenario.proseaUsage.toFixed(1);
+
+            Object.keys(scenario).forEach(key => {
+                if (inputs[key]) {
+                    inputs[key].value = scenario[key];
+                    if (inputs[key].type === 'range') {
+                        const displayId = {
+                            extraBornLive: 'extraBornLiveValue',
+                            extraSurvival: 'extraSurvivalValue',
+                            extraWeaningWeight: 'extraWeightValue'
+                        }[key];
+                        if(displayId) document.getElementById(displayId).textContent = parseFloat(scenario[key]).toFixed(2);
+                    }
+                }
+            });
+            
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${scenarioName}`).classList.add('active');
+            calculateAndDisplayROI();
+        }
+
+        function calculateAndDisplayROI() {
+            const values = {};
+            for (const key in inputs) {
+                values[key] = parseFloat(inputs[key].value) || 0;
+            }
+            
+            const proseaUsage = parseFloat(displays.proseaUsage.textContent) || 0;
+           const priceProsea = parseFloat(document.getElementById('priceProsea').value) || 0;
+
+            // --- Calculations ---
+            const weanedPerLitter = values.littersPerSowYear > 0 ? values.psy / values.littersPerSowYear : 0;
+            
+            const totalExtraWeanedPerLitter = values.extraBornLive + values.extraSurvival;
+            const extraPigletsPerSowYear = totalExtraWeanedPerLitter * values.littersPerSowYear;
+            const benefitFromExtraPiglets = extraPigletsPerSowYear * values.priceWeanedPiglet;
+
+            const totalExtraWeightGain = values.psy * values.extraWeaningWeight;
+            const benefitFromWeightGain = totalExtraWeightGain * values.priceAdultPig;
+            
+            const totalBenefit = benefitFromExtraPiglets + benefitFromWeightGain;
+            
+            const costOfProsea = proseaUsage * priceProsea;
+            const savingsFromLimestone = proseaUsage * values.priceLimestone;
+            const totalCost = costOfProsea - savingsFromLimestone;
+            
+            const roi = totalCost > 0 ? totalBenefit / totalCost : 0;
+            const netProfit = totalBenefit - totalCost;
+
+            const totalExtraBornAnnually = values.extraBornLive * values.littersPerSowYear;
+            const totalExtraWeanedAnnually = extraPigletsPerSowYear;
+
+            // --- Update UI ---
+            displays.weanedPerLitter.textContent = weanedPerLitter.toFixed(1);
+            displays.totalExtraWeanedDisplay.textContent = totalExtraWeanedPerLitter.toFixed(2);
+            displays.totalBenefit.textContent = vndFormatter.format(totalBenefit);
+            displays.totalCost.textContent = vndFormatter.format(totalCost);
+            displays.netProfit.textContent = vndFormatter.format(netProfit);
+            displays.roiText.innerHTML = `<span class="text-4xl font-bold text-gray-800">${roi.toFixed(1)}x</span>`;
+            
+            displays.totalExtraBorn.textContent = totalExtraBornAnnually.toFixed(2);
+            displays.totalExtraWeaned.textContent = totalExtraWeanedAnnually.toFixed(2);
+            displays.totalExtraWeight.textContent = `${totalExtraWeightGain.toFixed(1)} kg`;
+
+            const maxRoiForGauge = 50; 
+            const roiPercentage = Math.min(100, (roi / maxRoiForGauge) * 100);
+            displays.roiCirclePath.style.strokeDashoffset = 100 - roiPercentage;
+
+            displays.calcBenefitPiglets.textContent = vndFormatter.format(benefitFromExtraPiglets);
+            displays.calcBenefitWeight.textContent = vndFormatter.format(benefitFromWeightGain);
+            displays.calcTotalBenefit.textContent = vndFormatter.format(totalBenefit);
+            displays.calcCostProsea.textContent = vndFormatter.format(costOfProsea);
+            displays.calcCostLimestone.textContent = `(${vndFormatter.format(savingsFromLimestone)})`;
+            displays.calcTotalCost.textContent = vndFormatter.format(totalCost);
+            displays.calcRoi.textContent = `${roi.toFixed(1)}x`;
+
+            if (profitChart && incomeDistributionChart) {
+                profitChart.data.datasets[0].data = [totalCost, totalBenefit];
+                profitChart.options.plugins.datalabels.formatter = (value, context) => {
+                    if (context.dataIndex === 1) { // Income bar
+                        return [`${roi.toFixed(1)}x ROI`, vndFormatter.format(value)];
+                    }
+                    return vndFormatter.format(value); // Investment bar
+                };
+                profitChart.update();
+                incomeDistributionChart.data.datasets[0].data = [benefitFromExtraPiglets, benefitFromWeightGain];
+                incomeDistributionChart.update();
+            }
+        }
+
+        function initializeCharts() {
+            const profitCtx = document.getElementById('profitChart').getContext('2d');
+            profitChart = new Chart(profitCtx, { 
+                type: 'bar', 
+                data: { 
+                    labels: ['Investment', 'Income'], 
+                    datasets: [{ 
+                        label: 'Total per Sow/Year', 
+                        data: [0, 0], 
+                        backgroundColor: ['#ef4444', '#22c55e'], 
+                        borderWidth: 1 
+                    }] 
+                }, 
+                options: { 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { 
+                                callback: value => {
+                                    if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
+                                    if (value >= 1000) return (value / 1000).toFixed(0) + 'K';
+                                    return value;
+                                }
+                            } 
+                        } 
+                    }, 
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => vndFormatter.format(context.raw)
+                            }
+                        },
+                        datalabels: {
+                             formatter: (value, context) => {
+                                if (context.dataIndex === 1) { // Income bar
+                                    const roi = parseFloat(displays.roiText.textContent.replace('x',''));
+                                    return [`${roi.toFixed(1)}x ROI`, vndFormatter.format(value)];
+                                }
+                                return vndFormatter.format(value);
+                            },
+                            align: (context) => context.dataIndex === 1 ? 'center' : 'end',
+                            anchor: (context) => context.dataIndex === 1 ? 'center' : 'end',
+                            color: (context) => context.dataIndex === 1 ? '#ffffff' : '#1f2937',
+                            font: {
+                                weight: 'bold'
+                            }
+                        }
+                    } 
+                } 
+            });
+            
+            const incomeCtx = document.getElementById('incomeDistributionChart').getContext('2d');
+            incomeDistributionChart = new Chart(incomeCtx, { 
+                type: 'doughnut', 
+                data: { 
+                    labels: ['Benefit from Extra Piglets', 'Benefit from Extra Weight Gain'], 
+                    datasets: [{ 
+                        label: 'Income Distribution', 
+                        data: [50, 50], 
+                        backgroundColor: ['#0ea5e9', '#14b8a6'], 
+                        hoverOffset: 4 
+                    }] 
+                }, 
+                options: { 
+                    responsive: true, 
+                    plugins: { 
+                        legend: { position: 'bottom' }, 
+                        tooltip: { 
+                            callbacks: { 
+                                label: context => (context.label || '') + ': ' + vndFormatter.format(context.raw) 
+                            } 
+                        },
+                        datalabels: {
+                           display: false // This hides the labels on the doughnut chart slices
+                        }
+                    } 
+                } 
+            });
+        }
+
+        window.addEventListener('load', () => {
+            initializeCharts();
+            applyScenario('realistic');
+
+            document.getElementById('scenario-selector').addEventListener('click', (e) => {
+                if (e.target.matches('.scenario-btn')) {
+                    const scenarioName = e.target.id.split('-')[1];
+                    applyScenario(scenarioName);
+                }
+            });
+
+            Object.values(inputs).forEach(input => {
+                input.addEventListener('input', () => {
+                    if(input.type === 'range') {
+                        const displayId = {
+                            extraBornLive: 'extraBornLiveValue',
+                            extraSurvival: 'extraSurvivalValue',
+                            extraWeaningWeight: 'extraWeightValue'
+                        }[input.id];
+                        if(displayId) document.getElementById(displayId).textContent = parseFloat(input.value).toFixed(2);
+                    }
+                    calculateAndDisplayROI();
+                });
+            });
+        });
+	document.getElementById('priceProsea').addEventListener('input', () => {
+    calculateAndDisplayROI();
+});
+    </script>
+</body>
+</html>
